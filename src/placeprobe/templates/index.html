@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Where was this photo taken?</h1>
+<p class="muted">Upload a photo. A vision model ({{ settings.model }}) looks for visible clues and returns its best guesses with reasoning and a confidence score.</p>
+
+<div class="notice">
+  Answers are guesses from a language model. They are often vague and sometimes confidently wrong.
+  Check them before relying on them, and do not use this tool to locate or track private individuals.
+</div>
+
+{% if not model_configured %}
+<p class="notice error">No model is configured. Set <code>OPENAI_API_KEY</code> (and <code>OPENAI_BASE_URL</code> for other OpenAI-compatible providers) and restart.</p>
+{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<div class="card">
+  <form class="upload" method="post" action="/analyze" enctype="multipart/form-data"
+        onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Analysing... this can take up to a minute';">
+    <label>Image (JPEG, PNG, WebP, up to {{ settings.max_upload_mb|round|int }} MB)
+      <input type="file" name="image" accept="image/*" required>
+    </label>
+    <label>Hint (optional, e.g. "taken in 2019, somewhere in Europe")
+      <input type="text" name="hint" maxlength="500">
+    </label>
+    <div><button type="submit">Analyse</button></div>
+  </form>
+  <p class="muted" style="font-size:13px;margin-bottom:0">
+    Metadata (EXIF, GPS) is stripped before the image is stored or sent to the model.
+    {% if settings.retention_hours > 0 %}Stored images are deleted after {{ settings.retention_hours|round|int }} hours; text results are kept until you delete them.
+    {% else %}Images are deleted as soon as the analysis finishes.{% endif %}
+  </p>
+</div>
+
+{% if analyses %}
+<h2>Recent analyses</h2>
+<div class="card">
+<table>
+  <thead><tr><th>When (UTC)</th><th>Top guess</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for a in analyses %}
+    {% set r = a.result or {} %}
+    <tr>
+      <td><a href="/a/{{ a.id }}">{{ a.created_at.strftime("%Y-%m-%d %H:%M") }}</a></td>
+      <td>{% if r.locations %}{{ r.locations[0].name }}{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td><span class="badge {% if a.status == 'failed' %}failed{% endif %}">{{ a.status }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}placeprobe{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/">placeprobe</a>
+      <nav>
+        <a href="/">New analysis</a>
+        <a href="/docs">API docs</a>
+        {% if auth_enabled %}
+        <form method="post" action="/logout" style="margin:0"><button class="link" type="submit">Log out</button></form>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    placeprobe {{ version }} &middot; results are model guesses and can be wrong &middot; do not use it to locate or track people
+  </footer>
+</body>
+</html>

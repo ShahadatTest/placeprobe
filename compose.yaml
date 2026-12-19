@@ -1,0 +1,15 @@
+services:
+  placeprobe:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      # Bound to localhost only. Set PLACEPROBE_API_TOKEN before exposing it further.
+      - "127.0.0.1:${PLACEPROBE_PORT:-8000}:8000"
+    volumes:
+      - placeprobe-data:/data
+    restart: unless-stopped
+
+volumes:
+  placeprobe-data:

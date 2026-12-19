@@ -1,0 +1,51 @@
+[project]
+name = "placeprobe"
+version = "0.1.0"
+description = "Self-hosted tool that asks a vision model where a photo was likely taken, with reasoning and confidence."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Skelf Research Ltd" }]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.17",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "openai>=1.54",
+    "pillow>=11.0",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+placeprobe = "placeprobe.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/placeprobe"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["B008", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

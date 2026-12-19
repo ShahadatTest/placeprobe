@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Analysis - placeprobe{% endblock %}
+{% block head %}
+{% if points %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+{% endif %}
+{% endblock %}
+
+{% macro conf(value) -%}
+  {%- set pct = ((value or 0) * 100)|round|int -%}
+  <span class="badge {% if pct < 40 %}low{% endif %}">{{ pct }}% confidence</span>
+{%- endmacro %}
+
+{% block content %}
+<h1>Analysis</h1>
+<p class="muted">{{ a.created_at.strftime("%Y-%m-%d %H:%M") }} UTC &middot; model {{ a.model }}{% if a.hint %} &middot; hint: "{{ a.hint }}"{% endif %}</p>
+
+<div class="notice">These are model guesses, not facts. Confidence scores are the model's own estimate and are not calibrated.</div>
+
+{% if a.status == "failed" %}
+  <div class="card"><p class="error">The analysis failed: {{ a.error }}</p></div>
+{% endif %}
+
+<div class="grid">
+  <div>
+    {% if r.summary %}<div class="card"><p style="margin:0">{{ r.summary }}</p></div>{% endif %}
+
+    {% if r.locations %}
+    <h2>Likely locations</h2>
+    {% for p in r.locations %}
+      <div class="place">
+        <div class="name">{{ p.name }}{% if p.country and p.country not in p.name %}, {{ p.country }}{% endif %}</div>
+        <div>{{ conf(p.confidence) }}{% if p.lat is not none %} <span class="muted">{{ "%.4f"|format(p.lat) }}, {{ "%.4f"|format(p.lng) }}</span>{% endif %}</div>
+        {% if p.reasoning %}<div class="muted">{{ p.reasoning }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if r.landmarks %}
+    <h2>Landmarks</h2>
+    {% for p in r.landmarks %}
+      <div class="place">
+        <div class="name">{{ p.name }}</div>
+        <div>{{ conf(p.confidence) }}</div>
+        {% if p.reasoning %}<div class="muted">{{ p.reasoning }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <div>
+    {% if a.has_image %}
+      <img class="photo" src="/images/{{ a.id }}.jpg" alt="Uploaded image (metadata removed)">
+    {% else %}
+      <div class="card muted">The image has been deleted under the retention setting. The text result is kept.</div>
+    {% endif %}
+    {% if points %}<div id="map"></div>{% endif %}
+  </div>
+</div>
+
+{% if r.clues %}
+<h2>Clues the model used</h2>
+<div class="card"><ul class="clues">{% for c in r.clues %}<li>{{ c }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% if r.time_of_day or r.season %}
+<h2>Time</h2>
+<div class="card">
+  {% if r.time_of_day %}Time of day: {{ r.time_of_day }}<br>{% endif %}
+  {% if r.season %}Season: {{ r.season }}{% endif %}
+</div>
+{% endif %}
+
+{% if r.caveats %}
+<h2>Why this could be wrong</h2>
+<div class="card">{{ r.caveats }}</div>
+{% endif %}
+
+{% if r.web_matches %}
+<h2>Visually similar images on the web</h2>
+<div class="card">
+<table>
+  <thead><tr><th>Title</th><th>Site</th></tr></thead>
+  <tbody>
+  {% for m in r.web_matches %}
+    <tr><td><a href="{{ m.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ m.title or m.url }}</a></td><td>{{ m.source or "" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<form method="post" action="/a/{{ a.id }}/delete" style="margin-top:24px" onsubmit="return confirm('Delete this analysis and its image?')">
+  <button class="secondary" type="submit">Delete this analysis</button>
+</form>
+
+{% if points %}
+<script>
+  (function () {
+    var points = {{ points|tojson }};
+    var map = L.map("map");
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    var markers = points.map(function (p) {
+      var m = L.marker([p.lat, p.lng]).addTo(map);
+      m.bindPopup(document.createTextNode(p.name + " (" + Math.round(p.confidence * 100) + "%)"));
+      return m;
+    });
+    var group = L.featureGroup(markers);
+    if (points.length === 1) { map.setView([points[0].lat, points[0].lng], 12); }
+    else { map.fitBounds(group.getBounds().pad(0.3)); }
+  })();
+</script>
+{% endif %}
+{% endblock %}
