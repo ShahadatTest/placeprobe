@@ -35,4 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Null summaries, list-shaped caveats, single clue strings and numeric place text are normalized instead of failing the analysis (#15).
 - NaN and infinite model confidences are shown as 0%, not 100% (#14).
 
+### Fixed
+
+- An empty or unexpected model response marks the analysis as failed instead of leaving it stuck as running (#16).
+
 [Unreleased]: https://github.com/Skelf-Research/placeprobe/commits/main
