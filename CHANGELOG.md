@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional API token, configurable image retention and SQLite storage.
 - Download one analysis as JSON or GeoJSON from the result page.
 - Configured image size limit is checked before the form is submitted.
+- `placeprobe --version` prints the installed version (#24).
 
 ### Fixed
 
