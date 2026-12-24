@@ -91,6 +91,26 @@ def upload(client, data=None, hint=None):
     return client.post("/api/analyses", files=files, data={"hint": hint} if hint else None)
 
 
+def test_api_analyses_pagination(client):
+    ids = []
+    for hint in ("oldest", "middle", "newest"):
+        response = upload(client, hint=hint)
+        assert response.status_code == 201
+        ids.append(response.json()["id"])
+
+    response = client.get("/api/analyses", params={"limit": 1, "offset": 1})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [ids[1]]
+
+    response = client.get("/api/analyses", params={"limit": 1, "offset": -1})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [ids[2]]
+
+    response = client.get("/api/analyses", params={"offset": 2**63})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_api_roundtrip(client, settings):
     r = upload(client, hint="near a river")
     assert r.status_code == 201, r.text
