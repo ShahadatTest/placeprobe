@@ -26,4 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Transparent palette PNGs are flattened onto white, like other transparent images, instead of black (#17).
 
+### Fixed
+
+- Reject non-positive image size, upload limit and request timeout settings at startup (#19).
+
 [Unreleased]: https://github.com/Skelf-Research/placeprobe/commits/main
