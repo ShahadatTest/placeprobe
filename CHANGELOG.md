@@ -30,4 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Reject non-positive image size, upload limit and request timeout settings at startup (#19).
 
+### Fixed
+
+- Null summaries, list-shaped caveats, single clue strings and numeric place text are normalized instead of failing the analysis (#15).
+- NaN and infinite model confidences are shown as 0%, not 100% (#14).
+
 [Unreleased]: https://github.com/Skelf-Research/placeprobe/commits/main
