@@ -39,7 +39,14 @@ def sanitize_image(data: bytes, max_side: int) -> tuple[bytes, int, int]:
         with Image.open(io.BytesIO(data)) as img:
             img.load()
             img = ImageOps.exif_transpose(img)
-            if img.mode not in ("RGB", "L"):
+            if img.mode == "I" or img.mode.startswith("I;16"):
+                # Use the full 16-bit scale, or a wider scale for larger integer samples.
+                levels = 65_536
+                if img.mode == "I":
+                    levels = max(levels, img.getextrema()[1] + 1)
+                scale = 256 / levels
+                img = img.convert("I").point(lambda value: value * scale).convert("L")
+            elif img.mode not in ("RGB", "L"):
                 img = img.convert("RGBA") if "A" in img.getbands() else img.convert("RGB")
                 if img.mode == "RGBA":
                     background = Image.new("RGB", img.size, (255, 255, 255))
