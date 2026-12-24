@@ -64,7 +64,14 @@ class Database:
         with self.session() as s:
             return s.get(Analysis, analysis_id)
 
-    def recent(self, limit: int = 50) -> list[Analysis]:
+    def recent(self, limit: int = 50, offset: int = 0) -> list[Analysis]:
+        # SQLite offsets are signed 64-bit integers.
+        offset = max(0, min(offset, 2**63 - 1))
         with self.session() as s:
-            stmt = select(Analysis).order_by(Analysis.created_at.desc()).limit(limit)
+            stmt = (
+                select(Analysis)
+                .order_by(Analysis.created_at.desc(), Analysis.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
             return list(s.scalars(stmt))

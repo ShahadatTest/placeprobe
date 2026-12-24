@@ -235,8 +235,8 @@ def create_app(
         return JSONResponse(analysis.to_dict(), status_code=status)
 
     @app.get("/api/analyses", tags=["api"], dependencies=[Depends(require_api)])
-    def api_list(limit: int = 50):
-        return [a.to_dict() for a in service.db.recent(max(1, min(limit, 500)))]
+    def api_list(limit: int = 50, offset: int = 0):
+        return [a.to_dict() for a in service.db.recent(max(1, min(limit, 500)), offset=offset)]
 
     @app.get("/api/analyses/{analysis_id}", tags=["api"], dependencies=[Depends(require_api)])
     def api_get(analysis_id: str):

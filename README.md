@@ -96,6 +96,8 @@ curl -F image=@photo.jpg -F hint="somewhere in Portugal" http://127.0.0.1:8000/a
 
 # list, fetch, delete
 curl http://127.0.0.1:8000/api/analyses
+# Fetch the third page of 50 analyses, newest first.
+curl 'http://127.0.0.1:8000/api/analyses?limit=50&offset=100'
 curl http://127.0.0.1:8000/api/analyses/<id>
 curl -X DELETE http://127.0.0.1:8000/api/analyses/<id>
 ```
