@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import re
 from typing import Any, Protocol
 
@@ -50,12 +51,19 @@ class Place(BaseModel):
     confidence: float = 0.0
     reasoning: str | None = None
 
+    @field_validator("name", "country", "reasoning", mode="before")
+    @classmethod
+    def _text(cls, v: Any) -> str | None:
+        return str(v) if v is not None else None
+
     @field_validator("confidence", mode="before")
     @classmethod
     def _confidence(cls, v: Any) -> float:
         try:
             v = float(v)
         except (TypeError, ValueError):
+            return 0.0
+        if not math.isfinite(v):
             return 0.0
         if v > 1:  # some models answer in percent
             v = v / 100
@@ -95,6 +103,18 @@ class AnalysisResult(BaseModel):
     caveats: str | None = None
     web_matches: list[WebMatch] = Field(default_factory=list)
 
+    @field_validator("summary", mode="before")
+    @classmethod
+    def _summary(cls, v: Any) -> str:
+        return str(v) if v is not None else ""
+
+    @field_validator("caveats", mode="before")
+    @classmethod
+    def _caveats(cls, v: Any) -> str | None:
+        if isinstance(v, list):
+            return "; ".join(str(item) for item in v if item is not None)
+        return str(v) if v is not None else None
+
     @field_validator("locations", "landmarks", mode="before")
     @classmethod
     def _places(cls, v: Any) -> list[Any]:
@@ -105,6 +125,8 @@ class AnalysisResult(BaseModel):
     @field_validator("clues", mode="before")
     @classmethod
     def _clues(cls, v: Any) -> list[str]:
+        if isinstance(v, str):
+            return [v] if v else []
         if not isinstance(v, list):
             return []
         return [str(c) for c in v if c]
@@ -188,7 +210,13 @@ def analyze_image(
         except Exception as exc2:
             raise AnalysisError(f"Model request failed: {exc2}") from exc2
 
-    content = response.choices[0].message.content
+    choices = getattr(response, "choices", None)
+    if not isinstance(choices, list) or not choices:
+        raise AnalysisError("Model returned no choices")
+    message = getattr(choices[0], "message", None)
+    content = getattr(message, "content", None)
+    if not isinstance(content, str) or not content.strip():
+        raise AnalysisError("Model returned no text message")
     data = extract_json(content)
     data.pop("web_matches", None)  # only filled from a real search provider
     try:
